@@ -58,7 +58,7 @@ in {
   ''
   + lib.optionalString stdenv.hostPlatform.isLinux ''
     mkdir -p $out/share/applications
-    substitute ${lib.escapeShellArgs [ "${neovim-unwrapped}/share/applications/nvim.desktop" "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
+    substitute ${lib.escapeShellArgs [ "${neovim-unwrapped}/share/applications/org.neovim.nvim.desktop" "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
       "--replace-fail" "Name=Neovim" "Name=${nixCats_packageName}"
       "--replace-fail" "TryExec=nvim" "TryExec=${placeholder "out"}/bin/${nixCats_packageName}"
       "--replace-fail" "Icon=nvim" "Icon=${neovim-unwrapped}/share/icons/hicolor/128x128/apps/nvim.png" ]}
