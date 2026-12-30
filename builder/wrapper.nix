@@ -31,6 +31,18 @@
     "vim.opt.runtimepath:remove(configdir)"
     "vim.opt.runtimepath:remove(configdir .. [[/after]])"
   ];
+  patchDesktop = target: ''
+    substitute ${lib.escapeShellArgs [ "${neovim-unwrapped}/share/applications/${target}.desktop" "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
+      "--replace-fail" "Name=Neovim" "Name=${nixCats_packageName}"
+      "--replace-fail" "TryExec=nvim" "TryExec=${placeholder "out"}/bin/${nixCats_packageName}"
+      "--replace-fail" "Icon=nvim" "Icon=${neovim-unwrapped}/share/icons/hicolor/128x128/apps/nvim.png" ]}
+    sed ${lib.escapeShellArgs [
+      ''
+      /^Exec=nvim/c\
+      Exec=${placeholder "out"}/bin/${nixCats_packageName} %F''
+      "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
+    ]} > ./tmp_desk && mv -f ./tmp_desk "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
+  '';
 in {
   name = "neovim-${lib.getVersion neovim-unwrapped}-${nixCats_packageName}${lib.optionalString (extraName != "") "-${extraName}"}";
   meta = (neovim-unwrapped.meta or {}) // {
@@ -58,16 +70,11 @@ in {
   ''
   + lib.optionalString stdenv.hostPlatform.isLinux ''
     mkdir -p $out/share/applications
-    substitute ${lib.escapeShellArgs [ "${neovim-unwrapped}/share/applications/org.neovim.nvim.desktop" "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
-      "--replace-fail" "Name=Neovim" "Name=${nixCats_packageName}"
-      "--replace-fail" "TryExec=nvim" "TryExec=${placeholder "out"}/bin/${nixCats_packageName}"
-      "--replace-fail" "Icon=nvim" "Icon=${neovim-unwrapped}/share/icons/hicolor/128x128/apps/nvim.png" ]}
-    sed ${lib.escapeShellArgs [
-      ''
-      /^Exec=nvim/c\
-      Exec=${placeholder "out"}/bin/${nixCats_packageName} %F''
-      "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
-    ]} > ./tmp_desk && mv -f ./tmp_desk "${placeholder "out"}/share/applications/${nixCats_packageName}.desktop"
+    if [ -e "${neovim-unwrapped}/share/applications/org.neovim.nvim.desktop" ]; then
+      ${patchDesktop "org.neovim.nvim"}
+    elif [ -e "${neovim-unwrapped}/share/applications/nvim.desktop" ]; then
+      ${patchDesktop "nvim"}
+    fi
     ''
   + ''
     ${lib.concatMapStringsSep "\n" (alias: "ln -s ${lib.escapeShellArgs [ "${placeholder "out"}/bin/${nixCats_packageName}" "${placeholder "out"}/bin/${alias}" ]}") customAliases}
